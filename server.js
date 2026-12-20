@@ -1,6 +1,7 @@
 
 const express = require("express");
 const admin = require("firebase-admin");
+const crypto = require("crypto");
 
 const app = express();
 app.use(express.json());
@@ -57,6 +58,35 @@ app.get("/firebase-test", async (req, res) => {
     res.status(500).json({
       success: false,
       error: "Firebase read failed"
+    });
+  }
+});
+
+// Temporary public key verification
+app.get("/public-key-check", (req, res) => {
+  try {
+    const privateKey = crypto.createPrivateKey(
+      process.env.ECDSA_PRIVATE_KEY
+    );
+
+    const publicKey = crypto.createPublicKey(privateKey);
+
+    const pem = publicKey.export({
+      type: "spki",
+      format: "pem"
+    });
+
+    const base64 = pem
+      .replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s/g, "");
+
+    res.json({
+      success: true,
+      publicKey: base64
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: "KEY_CHECK_FAILED"
     });
   }
 });
